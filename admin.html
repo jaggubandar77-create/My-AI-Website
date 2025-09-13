@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - WonderWhirl</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .admin-container {
+            max-width: 1200px;
+            margin: 100px auto 50px;
+            padding: 20px;
+        }
+        .booking-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        .booking-table th,
+        .booking-table td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        .booking-table th {
+            background-color: #ff6b6b;
+            color: white;
+        }
+        .booking-table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <h2>🎢 WonderWhirl Admin</h2>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="booking.html">Booking</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="admin-container">
+        <h1>📊 Booking Dashboard</h1>
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number" id="total-bookings">0</div>
+                <div>Total Bookings</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="total-people">0</div>
+                <div>Total People</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="total-revenue">$0</div>
+                <div>Total Revenue</div>
+            </div>
+        </div>
+        
+        <div id="loading">Loading bookings...</div>
+        <table id="bookings-table" class="booking-table" style="display: none;">
+            <thead>
+                <tr>
+                    <th>Booking Ref</th>
+                    <th>Ticket Type</th>
+                    <th>People</th>
+                    <th>Total Amount</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="bookings-body">
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        async function loadBookings() {
+            try {
+                const response = await fetch('/api/bookings');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const bookings = await response.json();
+                
+                const tbody = document.getElementById('bookings-body');
+                const loading = document.getElementById('loading');
+                const table = document.getElementById('bookings-table');
+                
+                tbody.innerHTML = '';
+                
+                let totalBookings = bookings.length;
+                let totalPeople = 0;
+                let totalRevenue = 0;
+                
+                bookings.forEach(booking => {
+                    totalPeople += booking.num_people;
+                    totalRevenue += booking.total_amount;
+                    
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${booking.booking_reference}</td>
+                        <td>${booking.ticket_type.replace('-', ' ').toUpperCase()}</td>
+                        <td>${booking.num_people}</td>
+                        <td>$${booking.total_amount.toFixed(2)}</td>
+                        <td>${new Date(booking.booking_date).toLocaleDateString()}</td>
+                        <td><span style="color: green; font-weight: bold;">${booking.status.toUpperCase()}</span></td>
+                    `;
+                    tbody.appendChild(row);
+                });
+                
+                // Update stats
+                document.getElementById('total-bookings').textContent = totalBookings;
+                document.getElementById('total-people').textContent = totalPeople;
+                document.getElementById('total-revenue').textContent = `$${totalRevenue.toFixed(2)}`;
+                
+                loading.style.display = 'none';
+                table.style.display = 'table';
+            } catch (error) {
+                console.error('Error loading bookings:', error);
+                document.getElementById('loading').textContent = `Error loading bookings: ${error.message}`;
+            }
+        }
+        
+        // Load bookings when page loads
+        document.addEventListener('DOMContentLoaded', loadBookings);
+    </script>
+</body>
+</html>
